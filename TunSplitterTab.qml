@@ -112,7 +112,7 @@ SettingsTab {
 
     readonly property string subscriptionSummary: {
         let tick = root.settingsTick;
-        if (!root.sub || root.sub.configured !== true) return root.tr("subscription.not_loaded", "No subscriptions saved yet. Add a link below.");
+        if (!root.sub || root.sub.configured !== true) return root.tr("subscription.not_loaded", "No VPN subscription saved yet. Add a subscription URL or node link below.");
         let text = root.tr("subscription.list_summary", "Subscriptions: {count} • {total} nodes, {filtered} after filters");
         text = root.replace(text, "count", root.fmtNumber(root.sub.count || 0));
         text = root.replace(text, "total", root.fmtNumber(root.sub.nodes_total));
@@ -122,7 +122,7 @@ SettingsTab {
 
     function nodeDescription() {
         let node = root.activeNode;
-        if (!node) return root.tr("nodes.none_desc", "Load a subscription, then choose a node or let auto-select find the fastest working one.");
+        if (!node) return root.tr("nodes.none_desc", "Load a VPN subscription, then choose a node or let auto-select find the fastest working one.");
         let parts = [];
         if (node.protocol) parts.push(String(node.protocol));
         let ping = node.ping_ms;

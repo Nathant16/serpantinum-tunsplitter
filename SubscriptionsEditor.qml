@@ -302,7 +302,7 @@ ColumnLayout {
             implicitHeight: editor.s(32)
             masked: true
             text: ""
-            placeholderText: editor.t("subs.add_placeholder", "https://… or vless:// / hysteria2:// link")
+            placeholderText: editor.t("subs.add_placeholder", "VPN subscription URL, or vless:// / hysteria2:// link")
             accentColor: ThemeBackend.mauve
             baseColor: ThemeBackend.surface1
             borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)

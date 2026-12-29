@@ -10,6 +10,10 @@ management, node selection, latency scanning, real traffic checks, auto-select,
 auto-failover, a blacklist and an IP list editor modelled after
 [iplist.opencck.org](https://iplist.opencck.org).
 
+> **A VPN service subscription is required.** TunSplitter does not provide VPN
+> servers or access: add your own subscription URL or single-node link from a
+> VPN provider that supports VLESS and/or Hysteria2.
+
 ![TunSplitter settings and popup](preview.png)
 
 English | [Russian](README.ru.md)
@@ -298,6 +302,9 @@ Supported link parameters:
 
 ## Requirements
 
+- **A VPN service subscription** (or single-node links) from your VPN provider
+  with VLESS and/or Hysteria2 nodes. TunSplitter has no built-in servers and
+  does not sell or provide VPN access.
 - **Serpantinum 2.8.1 or newer** (Linux / Wayland; developed and tested on
   Serpantinum 2.8.2/2.8.3, Arch Linux, Hyprland). The helper uses Linux `/proc`,
   `/sys`, `prctl` parent-death signals and file capabilities.
