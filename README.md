@@ -225,11 +225,10 @@ Supported link parameters:
   - a full-width **Connect / Disconnect** button with a play icon when
     disconnected and a stop icon when connected.
 - **Choose node** in the popup asks the main plugin to select a node, opens
-  Settings directly on the **TunSplitter** tab and automatically opens the
-  **Choose node** modal. If the internal settings router is unavailable, it
-  falls back to `serpantinum settings open plugins
-  nathant.tunsplitter/tunsplitter` and closes the popup. The button is disabled
-  without exec permission, a subscription or loaded nodes.
+  Settings directly on the **TunSplitter** tab through the plugin
+  `settingsTabs` API and automatically opens the **Choose node** modal; the
+  popup closes when Settings opens. The button is disabled without exec
+  permission, a subscription or loaded nodes.
 - **Update subscription** in the popup requires exec and network permissions, a
   subscription, and no ongoing update/scan/connect transition. It runs **Update
   all** and then forces the scan + Auto-select best flow.
@@ -296,17 +295,14 @@ Supported link parameters:
   native settings cards/rows and SDK controls. Dates are displayed as
   `dd.MM.yyyy HH:mm` everywhere. Modals with a Cancel button do not show a
   separate close X.
-- The bar module registers itself as `TunSplitter` (without the
-  “TunSplitter: TunSplitter” prefix that Serpantinum adds to plugin modules) via
-  `BarModuleRegistry`.
 
 ## Requirements
 
 - **A VPN service subscription** (or single-node links) from your VPN provider
   with VLESS and/or Hysteria2 nodes. TunSplitter has no built-in servers and
   does not sell or provide VPN access.
-- **Serpantinum 2.8.1 or newer** (Linux / Wayland; developed and tested on
-  Serpantinum 2.8.2/2.8.3, Arch Linux, Hyprland). The helper uses Linux `/proc`,
+- **Serpantinum 2.8.3 or newer** (Linux / Wayland; developed and tested on
+  Serpantinum 2.8.3, Arch Linux, Hyprland). The helper uses Linux `/proc`,
   `/sys`, `prctl` parent-death signals and file capabilities.
 - **`python3`** with the standard library only. No pip packages are needed.
 - **`sing-box` 1.11 or newer**, installed with your package manager and
@@ -388,8 +384,8 @@ check that `sing-box` is detected. The plugin reloads when linked files change.
 
 | Permission | Why TunSplitter needs it |
 | --- | --- |
-| `exec` | Runs `python3 helper/tunsplitter_helper.py` subcommands and the installed `sing-box` binary (`version`, `check`, `run`). The helper re-invokes itself for its supervisor, guardian and probe subprocesses. As a fallback only, the popup may run `serpantinum settings open ...` when the internal settings router is unavailable. When you press **Open terminal** in the Install or Grant permissions dialog, the helper starts your terminal emulator with the fixed package-manager or `setcap` command; the terminal runs that command and you enter your password there. No other programs are started by the plugin. |
-| `network` | Communicates internet use to the user and gates subscription/IP-list actions and checks in the UI. The helper downloads the subscription URLs you add and the public IP list with Python's `urllib`, and verifies nodes/test URLs through the tunnel. The installer terminal, if used, lets your package manager download sing-box from your distro repositories; the plugin itself does not fetch sing-box. |
+| `exec` | Runs `python3 helper/tunsplitter_helper.py` subcommands and the installed `sing-box` binary (`version`, `check`, `run`). The helper re-invokes itself for its supervisor, guardian and probe subprocesses. The supervisor runs as a tracked plugin job, so revoking `exec` or unloading the plugin stops the tunnel automatically. When you press **Open terminal** in the Install or Grant permissions dialog, the helper starts your terminal emulator with the fixed package-manager or `setcap` command; the terminal runs that command and you enter your password there. No other programs are started by the plugin. |
+| `network` | Communicates internet use to the user and gates all network activity: adding remote subscription URLs, updating subscriptions and the IP list, ping scan, best-node selection, node traffic verification, connection check and connecting. Revoking `network` disconnects an active tunnel and blocks remote URL entry in the subscription editor. The helper downloads the subscription URLs you add and the public IP list with Python's `urllib`, and verifies nodes/test URLs through the tunnel. The installer terminal, if used, lets your package manager download sing-box from your distro repositories; the plugin itself does not fetch sing-box. |
 
 No `shell-settings`, `power`, `ipc`, `clipboard` or other permissions are used.
 Plugin options are stored through the plugin settings API (no permission

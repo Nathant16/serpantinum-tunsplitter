@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell.Io
-import qs.bar
 import qs.sdk
 
 // Background state and helper bridge for the TunSplitter plugin.
@@ -71,6 +70,7 @@ PluginMain {
 
     property bool initialized: false
     property bool stateReady: false
+    property var supervisorJob: null
     property bool supervisorLaunched: false
     property bool supervisorRunning: false
     property bool connecting: false
@@ -544,6 +544,11 @@ PluginMain {
             root.lastError = "";
             return;
         }
+        if (!root.canNetwork) {
+            root.lastErrorCode = "permission_network";
+            root.lastError = "";
+            return;
+        }
         if (root.supervisorActive || root.connected) return;
         root.connecting = true;
         root.lastError = "";
@@ -566,34 +571,59 @@ PluginMain {
         if (!root.canExec) {
             root.connecting = false;
             root.lastErrorCode = "permission_exec";
+            root.lastError = "";
+            return;
+        }
+        if (!root.canNetwork) {
+            root.connecting = false;
+            root.lastErrorCode = "permission_network";
+            root.lastError = "";
             return;
         }
         root.supervisorLaunched = true;
-        let started = root.plugin.exec(root.baseArgs().concat(["supervise"]), function(code, out, err) {
-            root.supervisorLaunched = false;
-            root.refreshStatus(function(data) {
+        // The supervisor must be a tracked job so that revoking exec or
+        // unloading the plugin stops the tunnel automatically.
+        let job = root.plugin.run(root.baseArgs().concat(["supervise"]), {
+            "onExit": function(code, out, err) {
+                root.supervisorJob = null;
+                root.supervisorLaunched = false;
                 root.supervisorRunning = false;
                 if (root.connecting) root.connecting = false;
                 if (root.disconnecting) root.disconnecting = false;
                 if (root.restarting) root.restarting = false;
-                if (code !== 0 && root.lastErrorCode === "") {
-                    root.lastErrorCode = "core_start_failed";
-                    if (data && data.vpn && data.vpn.error) root.lastError = String(data.vpn.error);
-                }
-            });
+                let hadExec = root.canExec;
+                if (!hadExec) root.vpnState = root.emptyState();
+                root.refreshStatus(function(data) {
+                    if (!hadExec) return;
+                    if (code !== 0 && code !== -2 && root.lastErrorCode === "") {
+                        root.lastErrorCode = "core_start_failed";
+                        if (data && data.vpn && data.vpn.error) root.lastError = String(data.vpn.error);
+                    }
+                });
+            }
         });
-        if (!started) {
+        if (!job) {
             root.supervisorLaunched = false;
             root.connecting = false;
             root.lastErrorCode = "permission_exec";
             root.lastError = "";
             return;
         }
-        root.connectTimer.restart();
+        root.supervisorJob = job;
+        connectTimer.restart();
     }
 
     function disconnect() {
         if (root.disconnecting) return;
+        if (!root.canExec) {
+            root.supervisorLaunched = false;
+            root.supervisorRunning = false;
+            root.connecting = false;
+            root.disconnecting = false;
+            root.restarting = false;
+            root.vpnState = root.emptyState();
+            return;
+        }
         root.disconnecting = true;
         root.connecting = false;
         root.lastError = "";
@@ -606,8 +636,31 @@ PluginMain {
                 root.refreshStatus();
                 return;
             }
-            root.disconnectTimer.restart();
+            disconnectTimer.restart();
         });
+    }
+
+    onCanExecChanged: {
+        if (!root.canExec) {
+            root.supervisorJob = null;
+            root.supervisorLaunched = false;
+            root.supervisorRunning = false;
+            root.connecting = false;
+            root.disconnecting = false;
+            root.restarting = false;
+            root.vpnState = root.emptyState();
+        } else if (root.initialized) {
+            root.refreshStatus();
+        }
+    }
+
+    onCanNetworkChanged: {
+        if (!root.canNetwork) {
+            if (root.scanning || root.selectingBest) root.cancelScan();
+            if (root.supervisorLaunched || root.supervisorRunning || root.supervisorActive || root.vpnState.running === true) {
+                root.disconnect();
+            }
+        }
     }
 
     function restartTunnel() {
@@ -642,6 +695,18 @@ PluginMain {
     }
 
     function selectBest(done) {
+        if (!root.canExec) {
+            root.lastErrorCode = "permission_exec";
+            root.lastError = "";
+            if (done) done(false);
+            return;
+        }
+        if (!root.canNetwork) {
+            root.lastErrorCode = "permission_network";
+            root.lastError = "";
+            if (done) done(false);
+            return;
+        }
         if (root.selectingBest || root.scanning) {
             if (done) done(false);
             return;
@@ -664,6 +729,18 @@ PluginMain {
     }
 
     function runScan(thenSelect, done) {
+        if (!root.canExec) {
+            root.lastErrorCode = "permission_exec";
+            root.lastError = "";
+            if (done) done(false);
+            return;
+        }
+        if (!root.canNetwork) {
+            root.lastErrorCode = "permission_network";
+            root.lastError = "";
+            if (done) done(false);
+            return;
+        }
         if (root.scanning || root.selectingBest) {
             if (done) done(false);
             return;
@@ -712,6 +789,13 @@ PluginMain {
         let value = String(url || "").trim();
         if (value === "") {
             root.lastErrorCode = "empty_url";
+            root.lastError = "";
+            if (cb) cb(false);
+            return;
+        }
+        let lower = value.toLowerCase();
+        if (!root.canNetwork && (lower.indexOf("http://") === 0 || lower.indexOf("https://") === 0)) {
+            root.lastErrorCode = "permission_network";
             root.lastError = "";
             if (cb) cb(false);
             return;
@@ -779,6 +863,16 @@ PluginMain {
 
     function updateSubscription(silent, cb, forceSelect) {
         if (!root.canExec || root.updatingSub) {
+            if (cb) cb(false);
+            return;
+        }
+        if (!root.canNetwork) {
+            if (silent === true) {
+                if (root.plugin && root.plugin.log) root.plugin.log.warn("Subscription auto-update skipped: network permission is not granted");
+            } else {
+                root.lastErrorCode = "permission_network";
+                root.lastError = "";
+            }
             if (cb) cb(false);
             return;
         }
@@ -850,6 +944,16 @@ PluginMain {
     }
 
     function verifyNode(id, cb) {
+        if (!root.canExec) {
+            root.verifyErrorCode = "permission_exec";
+            if (cb) cb({ "ok": false, "code": "permission_exec" });
+            return;
+        }
+        if (!root.canNetwork) {
+            root.verifyErrorCode = "permission_network";
+            if (cb) cb({ "ok": false, "code": "permission_network" });
+            return;
+        }
         if (root.verifyingNode) return;
         root.verifyingNode = true;
         root.verifyingNodeId = String(id);
@@ -964,6 +1068,18 @@ PluginMain {
     }
 
     function runCheck(cb) {
+        if (!root.canExec) {
+            root.checkErrorCode = "permission_exec";
+            root.checkErrorDetail = "";
+            if (cb) cb({ "ok": false, "code": "permission_exec" });
+            return;
+        }
+        if (!root.canNetwork) {
+            root.checkErrorCode = "permission_network";
+            root.checkErrorDetail = "";
+            if (cb) cb({ "ok": false, "code": "permission_network" });
+            return;
+        }
         root.checkSeq += 1;
         let seq = root.checkSeq;
         root.checking = true;
@@ -1195,24 +1311,6 @@ PluginMain {
     onLoaded: {
         root.initialLoad();
     }
-
-    // Serpantinum 2.8 prefixes plugin bar module names with the plugin name
-    // ("TunSplitter: TunSplitter"). Keep the module simply "TunSplitter".
-    function syncBarModuleInfo() {
-        if (typeof BarModuleRegistry === "undefined") return;
-        let key = "p:nathant.tunsplitter/tunsplitter";
-        let current = BarModuleRegistry.types ? BarModuleRegistry.types[key] : null;
-        if (!current || current.name === "TunSplitter") return;
-        BarModuleRegistry.registerModule(key, Object.assign({}, current, { "name": "TunSplitter" }));
-    }
-
-    Connections {
-        target: typeof BarModuleRegistry !== "undefined" ? BarModuleRegistry : null
-        ignoreUnknownSignals: true
-        function onPluginTypesChanged() { Qt.callLater(root.syncBarModuleInfo); }
-    }
-
-    Component.onCompleted: Qt.callLater(root.syncBarModuleInfo)
 
     Ipc {
         function state(): string {

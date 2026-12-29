@@ -59,11 +59,11 @@ Popup {
 
     readonly property color statusColor: root.connected
         ? ThemeBackend.green
-        : (root.failed ? ThemeBackend.red : (root.transition ? ThemeBackend.yellow : ThemeBackend.subtext0))
+        : (root.failed ? ThemeBackend.red : (root.transition ? ThemeBackend.peach : ThemeBackend.subtext0))
 
     readonly property color statusTextColor: root.failed
         ? ThemeBackend.red
-        : (root.connected ? ThemeBackend.text : (root.transition ? ThemeBackend.yellow : ThemeBackend.subtext0))
+        : (root.connected ? ThemeBackend.text : (root.transition ? ThemeBackend.peach : ThemeBackend.subtext0))
 
     readonly property string connectButtonText: root.connected || root.stopping
         ? root.tr("header.disconnect", "Disconnect")
@@ -105,12 +105,11 @@ Popup {
     function chooseNode() {
         if (!root.main) return;
         root.main.requestManualSelect();
-        if (typeof ShellRouter !== "undefined") {
-            ShellRouter.embeddedSettings("open", "plugins:nathant.tunsplitter/tunsplitter");
-        } else if (root.canExec) {
-            root.plugin.exec(["serpantinum", "settings", "open", "plugins", "nathant.tunsplitter/tunsplitter"], null);
-            root.close();
+        let opened = false;
+        if (root.plugin && root.plugin.settingsTabs && typeof root.plugin.settingsTabs.open === "function") {
+            opened = root.plugin.settingsTabs.open("tunsplitter") === true;
         }
+        if (opened) root.close();
     }
 
     function errorText() {

@@ -28,10 +28,10 @@ BarFace {
     readonly property color accentColor: root.themeAccent(root.module && root.module.moduleId ? root.module.moduleId : "")
     readonly property color stateColor: root.connected
         ? root.accentColor
-        : (root.failed ? ThemeBackend.red : (root.busy ? ThemeBackend.yellow : ThemeBackend.subtext0))
+        : (root.failed ? ThemeBackend.red : (root.busy ? ThemeBackend.peach : ThemeBackend.subtext0))
     readonly property color pillColor: root.connected
         ? root.accentColor
-        : (root.failed ? ThemeBackend.red : (root.busy ? ThemeBackend.yellow : (root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0)))
+        : (root.failed ? ThemeBackend.red : (root.busy ? ThemeBackend.peach : (root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0)))
     readonly property color pillInk: (root.connected || root.failed || root.busy) ? ThemeBackend.base : ThemeBackend.text
 
     readonly property real iconSize: root.s(root.isCompact ? 14 : 15)
@@ -46,6 +46,7 @@ BarFace {
     }
 
     function openPopup() {
+        if (root.isPreview === true) return;
         root.togglePopup("control");
     }
 

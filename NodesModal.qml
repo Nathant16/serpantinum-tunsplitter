@@ -423,7 +423,7 @@ GuideModal {
                         Layout.preferredWidth: modal.s(44)
                         text: modal.protocolBadge(nodeRow.modelData)
                         textFormat: Text.PlainText
-                        color: nodeRow.modelData.protocol === "Hysteria2" ? ThemeBackend.sapphire : ThemeBackend.mauve
+                        color: nodeRow.modelData.protocol === "Hysteria2" ? ThemeBackend.teal : ThemeBackend.mauve
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: modal.s(10)
                         font.bold: true

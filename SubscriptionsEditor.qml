@@ -132,10 +132,20 @@ ColumnLayout {
         );
     }
 
+    function isRemoteUrl(text) {
+        let value = String(text || "").trim().toLowerCase();
+        return value.indexOf("http://") === 0 || value.indexOf("https://") === 0;
+    }
+
     function addSubscription() {
         if (!editor.main || editor.adding || editor.main.updatingSub) return;
         let value = String(addInput.text || "").trim();
         if (value === "") return;
+        if (!editor.main.canNetwork && editor.isRemoteUrl(value)) {
+            editor.main.lastErrorCode = "permission_network";
+            editor.main.lastError = "";
+            return;
+        }
         editor.adding = true;
         editor.main.addSubscription(value, function(ok) {
             editor.adding = false;
@@ -317,6 +327,7 @@ ColumnLayout {
         ClickButton {
             id: addButton
             readonly property bool canAdd: editor.main !== null && editor.main.canExec === true && !editor.adding && !editor.main.updatingSub && String(addInput.text || "").trim() !== ""
+                && (editor.main.canNetwork === true || !editor.isRemoteUrl(addInput.text))
             implicitHeight: editor.s(32)
             horizontalPadding: editor.s(10)
             cornerRadius: ThemeBackend.borderRadius
@@ -330,5 +341,16 @@ ColumnLayout {
             textColor: canAdd ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust) : ThemeBackend.subtext0
             onClicked: editor.addSubscription()
         }
+    }
+
+    Text {
+        Layout.fillWidth: true
+        visible: editor.main !== null && editor.main.canExec === true && editor.main.canNetwork !== true && editor.isRemoteUrl(addInput.text)
+        text: editor.t("error.permission_network", "The network permission is needed to download subscriptions and the IP list.")
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        color: ThemeBackend.peach
+        font.family: ThemeBackend.fontFamily
+        font.pixelSize: editor.s(10)
     }
 }
