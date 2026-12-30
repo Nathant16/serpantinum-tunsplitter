@@ -96,6 +96,7 @@ PluginMain {
     property bool ipdbRetryUsed: false
     property bool optionsSyncing: false
     property int nodeSelectRequestSeq: 0
+    property bool manualSelectRequested: false
 
     property int statusSeq: 0
     property int nodesSeq: 0
@@ -1137,7 +1138,14 @@ PluginMain {
     }
 
     function requestManualSelect() {
+        root.manualSelectRequested = true;
         root.nodeSelectRequestSeq += 1;
+    }
+
+    function consumeManualSelectRequest() {
+        if (!root.manualSelectRequested) return false;
+        root.manualSelectRequested = false;
+        return true;
     }
 
     function fetchInstallPlan(cb) {

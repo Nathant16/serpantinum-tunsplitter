@@ -253,6 +253,11 @@ SettingsTab {
         let seq = Number(root.main.nodeSelectRequestSeq || 0);
         if (seq <= root.handledNodeSelectSeq) return;
         root.handledNodeSelectSeq = seq;
+        // The request is a one-shot token: a recreated tab must not reopen the
+        // modal for an old request from a previous session.
+        let requested = typeof root.main.consumeManualSelectRequest === "function"
+            && root.main.consumeManualSelectRequest() === true;
+        if (!requested) return;
         if (root.canExec && root.sub && root.sub.configured === true && Number(root.sub.nodes_total || 0) > 0) {
             nodesModal.openModal();
         }
